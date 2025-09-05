@@ -1,0 +1,9 @@
+@echo off
+echo Starting Flutter Prayer Times App...
+echo.
+echo Installing dependencies...
+flutter pub get
+echo.
+echo Running the app...
+flutter run
+pause
