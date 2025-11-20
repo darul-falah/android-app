@@ -1,9 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
 import 'prayer_times_screen.dart';
 
-void main() async {
-  WidgetsFlutterBinding.ensureInitialized();
+void main() {
   runApp(const PrayerApp());
 }
 
@@ -15,9 +13,8 @@ class PrayerApp extends StatelessWidget {
     return MaterialApp(
       title: 'Prayer Times',
       theme: ThemeData(
-        primaryColor: const Color(0xFFFFB566), // Orange color from the app
-        scaffoldBackgroundColor: const Color(0xFFF5F5F5), // Light grey background
-        fontFamily: 'Roboto',
+        primarySwatch: Colors.blue,
+        visualDensity: VisualDensity.adaptivePlatformDensity,
       ),
       home: const PrayerTimesScreen(),
       debugShowCheckedModeBanner: false,

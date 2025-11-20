@@ -1,57 +1,66 @@
+import 'dart:async';
 import '../models/prayer_time.dart';
+import 'sunrise_service.dart';
 
 class PrayerService {
-  // Static prayer times matching the image exactly
-  static List<PrayerTime> getPrayerTimes() {
-    return [
-      PrayerTime(name: 'FAJR', adhanTime: '5:41', iqamahTime: '6:21'),
-      PrayerTime(name: 'SUNRISE', adhanTime: '7:21', hasIqamah: false),
-      PrayerTime(name: 'DHUHR', adhanTime: '12:40', iqamahTime: '12:50'),
-      PrayerTime(name: 'ASR', adhanTime: '15:19', iqamahTime: '15:29'),
-      PrayerTime(name: 'MAGHRIB', adhanTime: '17:56', iqamahTime: '18:06'),
-      PrayerTime(name: 'ISHA', adhanTime: '19:30', iqamahTime: '19:45'),
+  final SunriseService _sunriseService = SunriseService();
+
+  Future<List<PrayerTime>> getPrayerTimes(DateTime now) async {
+    final sunriseTime = await _sunriseService.getSunriseTime();
+    
+    List<PrayerTime> prayers = [
+      PrayerTime(name: 'FAJR', adhanTime: '05:20', iqamahTime: '05:50'),
+      PrayerTime(name: 'SUNRISE', adhanTime: sunriseTime, hasIqamah: false),
+      PrayerTime(name: 'DHUHR', adhanTime: '12:50', iqamahTime: '13:20'),
+      PrayerTime(name: 'ASR', adhanTime: '17:10', iqamahTime: '17:25'),
+      PrayerTime(name: 'MAGHRIB', adhanTime: '18:47', iqamahTime: '18:50'),
+      PrayerTime(name: 'ISHA', adhanTime: '20:30', iqamahTime: '21:00'),
     ];
+    
+    // Sort the standard prayers chronologically.
+    prayers.sort((a, b) => a.getAdhanDateTime(now).compareTo(b.getAdhanDateTime(now)));
+
+    // Add Jum'ah as the last item with a blank Adhan time.
+    prayers.add(PrayerTime(name: 'JUM\'AH', adhanTime: '', iqamahTime: '13:10'));
+
+    return prayers;
   }
 
-  static PrayerTime getCurrentPrayer(DateTime currentTime) {
-    final prayers = getPrayerTimes();
+  static PrayerTime getCurrentPrayer(DateTime currentTime, List<PrayerTime> prayers) {
+    // This logic assumes a pre-sorted list of prayers.
     final currentMinutes = currentTime.hour * 60 + currentTime.minute;
-    
-    // Find the next upcoming prayer
-    for (int i = 0; i < prayers.length; i++) {
-      final prayer = prayers[i];
-      final prayerMinutes = prayer.getAdhanDateTime().hour * 60 + 
-                           prayer.getAdhanDateTime().minute;
-      
-      // If current time is before this prayer, this is the next prayer
-      if (currentMinutes < prayerMinutes) {
-        return prayer;
-      }
+    PrayerTime currentPrayer = prayers.last;
+
+    for (int i = prayers.length - 1; i >= 0; i--) {
+        final prayer = prayers[i];
+        final prayerMinutes = prayer.getAdhanDateTime(currentTime).hour * 60 + 
+                              prayer.getAdhanDateTime(currentTime).minute;
+        if (currentMinutes >= prayerMinutes) {
+            currentPrayer = prayer;
+            break;
+        }
     }
-    
-    // If all prayers have passed for today, return Fajr for tomorrow
-    return prayers.first;
+    return currentPrayer;
   }
 
-  static PrayerTime getNextPrayer(DateTime currentTime) {
-    final prayers = getPrayerTimes();
+  static PrayerTime getNextPrayer(DateTime currentTime, List<PrayerTime> prayers) {
+    // This logic assumes a pre-sorted list of prayers.
     final currentMinutes = currentTime.hour * 60 + currentTime.minute;
     
     for (final prayer in prayers) {
-      final prayerMinutes = prayer.getAdhanDateTime().hour * 60 + 
-                           prayer.getAdhanDateTime().minute;
+      final prayerMinutes = prayer.getAdhanDateTime(currentTime).hour * 60 + 
+                           prayer.getAdhanDateTime(currentTime).minute;
       
       if (currentMinutes < prayerMinutes) {
         return prayer;
       }
     }
     
-    // If all prayers have passed, return Fajr for next day
     return prayers.first;
   }
 
-  static Duration getTimeToNextPrayer(DateTime currentTime) {
-    final nextPrayer = getNextPrayer(currentTime);
+  static Duration getTimeToNextPrayer(DateTime currentTime, List<PrayerTime> prayers) {
+    final nextPrayer = getNextPrayer(currentTime, prayers);
     return nextPrayer.getTimeRemaining(currentTime);
   }
 }

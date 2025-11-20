@@ -12,25 +12,27 @@ class PrayerTime {
   });
 
   // Convert time string to DateTime for comparison
-  DateTime getAdhanDateTime() {
+  DateTime getAdhanDateTime(DateTime now) {
+    if (adhanTime.isEmpty) {
+      // Return a time far in the future so it doesn't interfere with "next prayer" logic.
+      return DateTime(now.year + 1);
+    }
     final parts = adhanTime.split(':');
     final hour = int.parse(parts[0]);
     final minute = int.parse(parts[1]);
-    final now = DateTime.now();
     return DateTime(now.year, now.month, now.day, hour, minute);
   }
 
-  DateTime? getIqamahDateTime() {
+  DateTime? getIqamahDateTime(DateTime now) {
     if (iqamahTime.isEmpty) return null;
     final parts = iqamahTime.split(':');
     final hour = int.parse(parts[0]);
     final minute = int.parse(parts[1]);
-    final now = DateTime.now();
     return DateTime(now.year, now.month, now.day, hour, minute);
   }
 
   bool isCurrentTime(DateTime currentTime) {
-    final adhanDT = getAdhanDateTime();
+    final adhanDT = getAdhanDateTime(currentTime);
     final currentMinutes = currentTime.hour * 60 + currentTime.minute;
     final adhanMinutes = adhanDT.hour * 60 + adhanDT.minute;
     
@@ -39,7 +41,7 @@ class PrayerTime {
   }
 
   Duration getTimeRemaining(DateTime currentTime) {
-    final adhanDT = getAdhanDateTime();
+    final adhanDT = getAdhanDateTime(currentTime);
     if (currentTime.isBefore(adhanDT)) {
       return adhanDT.difference(currentTime);
     } else {

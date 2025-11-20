@@ -1,5 +1,6 @@
-package com.example.prayer_app
+package com.darulfalahmumbai.prayertimes
 
 import io.flutter.embedding.android.FlutterActivity
 
 class MainActivity : FlutterActivity()
+
